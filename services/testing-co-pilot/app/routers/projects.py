@@ -103,7 +103,7 @@ def update_project(pid: str, payload: ProjectIn, db: Session = Depends(get_db)):
     db.refresh(p)
     return p
 
-@router.delete("/{project_id}", status_code=204)
+@router.delete("/{project_id}")
 def delete_project(project_id: str, db: Session = Depends(get_db)):
     proj = db.get(Project, project_id)
     if not proj:
@@ -111,8 +111,7 @@ def delete_project(project_id: str, db: Session = Depends(get_db)):
     try:
         db.delete(proj)  # cascades handle children
         db.commit()
+        return {"ok": True}  # 200 JSON avoids 204 quirks
     except Exception as e:
         db.rollback()
-        # Give a readable error; 409 is appropriate for constraint issues
         raise HTTPException(status_code=409, detail=f"Cannot delete project: {e}")
-    return Response(status_code=204)
